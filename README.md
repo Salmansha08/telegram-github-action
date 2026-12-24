@@ -1,19 +1,8 @@
-# 🚀 Telegram Notify for GitHub Actions
+# Telegram Topic Notify
 
-GitHub Action for sending Telegram notification messages **with topic (forum) support**.
+A GitHub Action that sends Telegram messages, photos and documents to a chat, group or channel. It can post to a specific topic in a forum supergroup through `message_thread_id`.
 
-## ✨ Features
-
-- ✅ Send text messages (Markdown or HTML format)
-- ✅ **Send to forum topics** using `message_thread_id`
-- ✅ Send photo attachments
-- ✅ Send document attachments
-- ✅ Disable link previews
-- ✅ Silent notifications
-
-## 📖 Usage
-
-### Basic Usage
+## Usage
 
 ```yml
 name: Telegram Notification
@@ -23,149 +12,83 @@ jobs:
   notify:
     runs-on: ubuntu-latest
     steps:
-      - name: Send Telegram Message
-        uses: Salmansha08/telegram-github-action@main
+      - uses: Salmansha08/telegram-github-action@master
         with:
           to: ${{ secrets.TELEGRAM_CHAT_ID }}
           token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           message: |
-            🚀 New push to ${{ github.repository }}
+            New push to ${{ github.repository }}
 
             Commit: ${{ github.event.head_commit.message }}
             Author: ${{ github.actor }}
 ```
 
-### 📌 Send to Topic (Forum)
+If you set neither `message` nor `message_file`, the action sends a short summary with the repository, event, actor and a link to the workflow run.
 
-For supergroups with topics enabled, you can send messages to a specific topic:
+### Send to a topic
 
 ```yml
-- name: Send to CI Topic
-  uses: Salmansha08/telegram-github-action@main
+- uses: Salmansha08/telegram-github-action@master
   with:
     to: ${{ secrets.TELEGRAM_CHAT_ID }}
     token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
     message_thread_id: ${{ secrets.TELEGRAM_THREAD_ID }}
-    message: |
-      ✅ Build #${{ github.run_number }} successful!
+    message: "Build #${{ github.run_number }} passed"
 ```
 
-### 📷 Send with Photo
+### Send a photo or document
+
+The file must exist in the workspace, so run `actions/checkout` or the step that creates it first.
 
 ```yml
-- name: Send Photo
-  uses: Salmansha08/telegram-github-action@main
+- uses: Salmansha08/telegram-github-action@master
   with:
     to: ${{ secrets.TELEGRAM_CHAT_ID }}
     token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-    message_thread_id: "123" # Optional: send to topic
-    photo: "./screenshot.png"
     message: "Build screenshot"
-```
-
-### 📄 Send with Document
-
-```yml
-- name: Send Document
-  uses: Salmansha08/telegram-github-action@main
-  with:
-    to: ${{ secrets.TELEGRAM_CHAT_ID }}
-    token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+    photo: "./screenshot.png"
     document: "./build-report.pdf"
 ```
 
-## 📥 Input Parameters
+The text is always sent as its own message first. A photo also carries it as a caption, which Telegram limits to 1024 characters. Documents are sent without a caption.
 
-| Parameter                  | Required | Description                                           |
-| -------------------------- | -------- | ----------------------------------------------------- |
-| `to`                       | ✅       | Telegram chat ID (user, group, or channel)            |
-| `token`                    | ✅       | Telegram Bot API token                                |
-| `message`                  | ❌       | Message text to send                                  |
-| `message_file`             | ❌       | Path to file containing message (overrides `message`) |
-| `message_thread_id`        | ❌       | Topic ID for forum supergroups                        |
-| `photo`                    | ❌       | Path to photo file to send                            |
-| `document`                 | ❌       | Path to document file to send                         |
-| `format`                   | ❌       | Message format: `markdown` or `html`                  |
-| `disable_web_page_preview` | ❌       | Disable link preview (default: `false`)               |
-| `disable_notification`     | ❌       | Send silently (default: `false`)                      |
+## Inputs
 
-## 🔑 Getting Credentials
+| Input                      | Required | Description                                                      |
+| -------------------------- | -------- | ---------------------------------------------------------------- |
+| `to`                       | Yes      | Chat ID of the user, group or channel                            |
+| `token`                    | Yes      | Bot API token                                                    |
+| `message`                  | No       | Text to send                                                     |
+| `message_file`             | No       | Path to a file with the text. Overrides `message`                |
+| `message_thread_id`        | No       | Topic ID in a forum supergroup                                   |
+| `photo`                    | No       | Path to a photo                                                  |
+| `document`                 | No       | Path to a document                                               |
+| `format`                   | No       | `markdown` or `html`. Plain text if not set                      |
+| `disable_web_page_preview` | No       | Turn off link previews. Default `false`                          |
+| `disable_notification`     | No       | Send the text message silently. Default `false`                  |
 
-### Bot Token
+The action does not escape your text. With `format` set, Telegram rejects messages containing invalid markup, for example a commit message with a stray `<` in `html` mode. Leave `format` unset if you don't control the content.
 
-1. Message [@BotFather](https://t.me/BotFather) on Telegram
-2. Send `/newbot` and follow the instructions
-3. Copy the token provided
+## Setup
 
-### Chat ID
+1. **Bot token:** send `/newbot` to [@BotFather](https://t.me/BotFather) and copy the token. Add the bot to your group or channel.
+2. **Chat ID:** send a message in the chat, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` and look for `"chat": {"id": ...}`. Group IDs are negative.
+3. **Topic ID (optional):** copy the link of a message in the topic. In `https://t.me/c/<chat>/<topic>/<message>`, the middle number is the topic ID.
+4. **Secrets:** in your repository, go to **Settings > Secrets and variables > Actions** and add `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` and, if you use topics, `TELEGRAM_THREAD_ID`.
 
-For **private chats** or **groups**:
-
-```bash
-curl https://api.telegram.org/bot<TOKEN>/getUpdates
-```
-
-Look for `"chat": {"id": 123456789}` in the response.
-
-### Message Thread ID (Topic)
-
-For **forum topics**:
-
-1. Send a message to the topic from Telegram app
-2. Right-click the message → "Copy Message Link"
-3. Link format: `https://t.me/c/<chat_id>/<thread_id>/<msg_id>`
-4. The `<thread_id>` is your `message_thread_id`
-
-## 🔧 Secrets Configuration
-
-This action uses **GitHub Environment Secrets** for secure credential storage.
-
-### Step 1: Create Environment
-
-1. Go to your repository on GitHub
-2. Navigate to **Settings** → **Environments**
-3. Click **New environment**
-4. Name it `Telegram Github Action` (or your preferred name)
-5. Click **Configure environment**
-
-### Step 2: Add Secrets
-
-In the environment configuration page:
-
-1. Scroll to **Environment secrets**
-2. Click **Add environment secret**
-3. Add the following secrets:
-
-| Secret               | Description                            |
-| -------------------- | -------------------------------------- |
-| `TELEGRAM_BOT_TOKEN` | Bot API token from BotFather           |
-| `TELEGRAM_CHAT_ID`   | Chat ID to send messages to            |
-| `TELEGRAM_THREAD_ID` | _(Optional)_ Topic ID for forum groups |
-
-### Step 3: Update Workflow
-
-Add the `environment` field to your workflow job:
+If you store the secrets in a GitHub environment instead, name that environment in the job:
 
 ```yml
 jobs:
   notify:
     runs-on: ubuntu-latest
-    environment: "Telegram Github Action"  # ← Add this line
-    steps:
-      - name: Send Telegram Message
-        uses: Salmansha08/telegram-github-action@main
-        with:
-          to: ${{ secrets.TELEGRAM_CHAT_ID }}
-          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          message: "Hello from GitHub Actions!"
+    environment: "Telegram Github Action"
 ```
 
-> **Note:** The `environment` name must match exactly with the environment you created in Step 1.
+## Changelog
 
-## 📜 License
+See [CHANGELOG.md](CHANGELOG.md).
 
-MIT License - see [LICENSE](LICENSE) file for details.
+## License
 
----
-
-Based on [appleboy/telegram-action](https://github.com/appleboy/telegram-action), rewritten with native topic support.
+[MIT](LICENSE). Based on [appleboy/telegram-action](https://github.com/appleboy/telegram-action).
