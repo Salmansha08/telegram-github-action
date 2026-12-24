@@ -69,6 +69,20 @@ EOF
   echo "Message sent successfully!"
 }
 
+# Prepare a file path for use in curl -F "field=@path"
+form_path() {
+  local path="$1"
+
+  # Backward compatibility: earlier versions expanded $GITHUB_WORKSPACE in paths
+  case "$path" in
+    '$GITHUB_WORKSPACE/'*) path="${GITHUB_WORKSPACE:-.}/${path#*/}" ;;
+    '${GITHUB_WORKSPACE}/'*) path="${GITHUB_WORKSPACE:-.}/${path#*/}" ;;
+  esac
+
+  # Quote the path so curl does not treat ";" or "," as separators
+  printf '"%s"' "$(printf '%s' "$path" | sed 's/[\\"]/\\&/g')"
+}
+
 # Function to send photo
 send_photo() {
   local chat_id="$1"
@@ -76,21 +90,22 @@ send_photo() {
   local caption="${3:-}"
   local thread_id="${4:-}"
 
-  FORM_DATA="-F chat_id=${chat_id} -F photo=@${photo}"
-  
+  # Build curl arguments as a quoted list; values are never evaluated by the shell
+  set -- --form-string "chat_id=${chat_id}" -F "photo=@$(form_path "${photo}")"
+
   if [ -n "${caption}" ]; then
-    FORM_DATA="${FORM_DATA} -F caption=${caption}"
+    set -- "$@" --form-string "caption=${caption}"
   fi
-  
+
   if [ -n "${PARSE_MODE}" ]; then
-    FORM_DATA="${FORM_DATA} -F parse_mode=${PARSE_MODE}"
+    set -- "$@" --form-string "parse_mode=${PARSE_MODE}"
   fi
 
   if [ -n "${thread_id}" ]; then
-    FORM_DATA="${FORM_DATA} -F message_thread_id=${thread_id}"
+    set -- "$@" --form-string "message_thread_id=${thread_id}"
   fi
 
-  RESPONSE=$(eval curl -s -X POST "${TELEGRAM_API}/sendPhoto" ${FORM_DATA})
+  RESPONSE=$(curl -s -X POST "${TELEGRAM_API}/sendPhoto" "$@")
 
   OK=$(echo "$RESPONSE" | jq -r '.ok')
   if [ "$OK" != "true" ]; then
@@ -109,21 +124,22 @@ send_document() {
   local caption="${3:-}"
   local thread_id="${4:-}"
 
-  FORM_DATA="-F chat_id=${chat_id} -F document=@${document}"
-  
+  # Build curl arguments as a quoted list; values are never evaluated by the shell
+  set -- --form-string "chat_id=${chat_id}" -F "document=@$(form_path "${document}")"
+
   if [ -n "${caption}" ]; then
-    FORM_DATA="${FORM_DATA} -F caption=${caption}"
+    set -- "$@" --form-string "caption=${caption}"
   fi
-  
+
   if [ -n "${PARSE_MODE}" ]; then
-    FORM_DATA="${FORM_DATA} -F parse_mode=${PARSE_MODE}"
+    set -- "$@" --form-string "parse_mode=${PARSE_MODE}"
   fi
 
   if [ -n "${thread_id}" ]; then
-    FORM_DATA="${FORM_DATA} -F message_thread_id=${thread_id}"
+    set -- "$@" --form-string "message_thread_id=${thread_id}"
   fi
 
-  RESPONSE=$(eval curl -s -X POST "${TELEGRAM_API}/sendDocument" ${FORM_DATA})
+  RESPONSE=$(curl -s -X POST "${TELEGRAM_API}/sendDocument" "$@")
 
   OK=$(echo "$RESPONSE" | jq -r '.ok')
   if [ "$OK" != "true" ]; then
