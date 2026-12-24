@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 - 2026-12-25
 
 ### Security
 
@@ -11,7 +11,7 @@
 - Photo captions can contain spaces, line breaks and special characters.
 - Photos can be sent with the default message.
 - File names can contain spaces, quotes, `;` and `,`.
-- README examples point to `master`. The `main` branch they used does not exist.
+- README examples point to `v1.0.1`. The `main` branch they used does not exist.
 
 ### Changed
 

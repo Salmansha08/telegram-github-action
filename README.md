@@ -12,7 +12,7 @@ jobs:
   notify:
     runs-on: ubuntu-latest
     steps:
-      - uses: Salmansha08/telegram-github-action@master
+      - uses: Salmansha08/telegram-github-action@v1.0.1
         with:
           to: ${{ secrets.TELEGRAM_CHAT_ID }}
           token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -28,7 +28,7 @@ If you set neither `message` nor `message_file`, the action sends a short summar
 ### Send to a topic
 
 ```yml
-- uses: Salmansha08/telegram-github-action@master
+- uses: Salmansha08/telegram-github-action@v1.0.1
   with:
     to: ${{ secrets.TELEGRAM_CHAT_ID }}
     token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -41,7 +41,7 @@ If you set neither `message` nor `message_file`, the action sends a short summar
 The file must exist in the workspace, so run `actions/checkout` or the step that creates it first.
 
 ```yml
-- uses: Salmansha08/telegram-github-action@master
+- uses: Salmansha08/telegram-github-action@v1.0.1
   with:
     to: ${{ secrets.TELEGRAM_CHAT_ID }}
     token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
